@@ -1,51 +1,36 @@
-# BQ25756E PIC Driver Development
+# BQ25756E PIC Charger Driver
 
-Firmware development and I2C integration experiments for interfacing a **TI BQ25756E battery charger controller** with a **Microchip PIC16LF18855**.
+PIC firmware work for interfacing a Texas Instruments BQ25756E battery charger controller with a Microchip PIC16LF18855 over I2C, with UART diagnostics.
 
-> **Project status:** Development snapshot. The source reflects multiple iterations and test code. It has not been independently built or validated on hardware as part of this upload. Review the register configuration, scaling, and safety behavior against the BQ25756E datasheet and the target board before using it with a battery.
+> Status: Development / test snapshot. This repository is not a certified charger firmware release and has not been independently built or validated on hardware during this upload.
 
 ## Repository layout
 
-| Path | Contents |
-|---|---|
-| `I2C_Test/` | Main development workspace in this archive: BQ25756E register access, ADC setup, measurement helpers, charge-limit/control routines, status and fault decoding, UART diagnostics, and MCC-generated PIC support files. |
-| `Project/Charger.X/` | Earlier MPLAB X / MCC project configuration snapshot. The uploaded folder does not contain an application `main.c`. |
-| `Project/Charger2.X/` | Another MCC-generated I2C project snapshot and generated support/examples. Its included `main.c` is the Microchip 24LC256 EEPROM demonstration, not the BQ25756E charger application. |
+- I2C_Test/ — primary firmware workspace: BQ25756E register driver, UART/I2C test application, and the required MCC-generated system, I2C2, and EUSART support sources.
+- I2C_Test/README.md — project notes, setup context, and validation cautions.
 
-## Hardware and software context
+The uploaded archive also contained older project snapshots under Project/Charger.X/ and Project/Charger2.X/. They are not included in this primary repository snapshot: the first is an earlier configuration-only project, while the second contains an I2C EEPROM demonstration rather than the BQ25756E charger application. Generated build outputs, local IDE-private settings, and bundled unrelated archives were also excluded.
 
-- Charger IC: Texas Instruments BQ25756E
-- MCU: Microchip PIC16LF18855
-- Interface: I2C
-- Debug interface in the test workspace: EUSART/UART
-- Configuration and generated support: MPLAB Code Configurator (MCC) / MPLAB X project files
+## Hardware / software context
 
-The I2C test sources use the 7-bit BQ25756E address value `0x6A`. Confirm the target board's address-pin configuration and the driver's transaction conventions before connecting hardware.
+- Charger IC: TI BQ25756E
+- MCU: PIC16LF18855
+- Bus: I2C2
+- Diagnostic interface: EUSART / UART
+- I2C address value used by the driver: 0x6A (verify against the board's address-pin configuration).
 
-## Main development areas
+## Main driver functions
 
-- I2C register reads and writes.
-- ADC enable and ADC channel configuration.
-- Battery/input voltage and current measurement helpers.
-- Charge-voltage and charge-current register routines.
-- Charger status and fault-register decoding.
-- UART-based debug output and test interaction.
+The driver source includes I2C register read/write helpers, ADC configuration, input and battery voltage/current reads, charge-voltage and charge-current register routines, status/fault decoding, and charger enable control.
 
-These are capabilities represented in the checked-in source; this README does not claim that every routine is complete, correct, or validated.
+The repository preserves development code. Register scaling, bit fields, I2C sequencing, error handling, charge-enable behavior, limits, and startup/shutdown safety must be checked against the BQ25756E datasheet and the actual board.
 
-## Opening the project
+## Build and validation
 
-1. Open `I2C_Test/I2C_Master.mc3` with a compatible MPLAB X / MCC environment, or open the associated MPLAB X project from the `I2C_Test/` folder.
-2. Verify the installed device pack, MCC component versions, and XC8 toolchain required by the project configuration.
-3. Inspect the active `main.c` and driver integration before building. The archive contains experimental/test code and multiple driver iterations.
-4. Validate register addresses, bit fields, units, ADC scaling, I2C error handling, and charge enable/disable behavior against the BQ25756E datasheet and hardware.
+The MCC-generated support source files are included. The full MPLAB X project metadata / MCC configuration is not included in this repository snapshot, so it may be necessary to create a PIC16LF18855 MPLAB X project, select the matching MCC Melody components, and add the source files before building with XC8.
 
-Generated `build/` and `dist/` outputs, machine-local MPLAB private settings, and unrelated bundled archives were omitted from version control. Vendor datasheet PDFs were also left out of the repository; obtain the current documents from the respective manufacturers.
-
-## Safety note
-
-This is battery-charging control firmware. Do not connect it to a battery pack or charging power stage based only on these source files. Confirm hardware protections, current/voltage limits, thermal behavior, watchdog/fault handling, and safe startup/shutdown behavior on a controlled test setup.
+No claim is made that the present snapshot compiles or passes hardware validation. Do not connect it to a live battery pack or power stage until the charger protections and all firmware limits have been reviewed and tested in a controlled setup.
 
 ## License
 
-No project license was specified in the uploaded files. Unless a license is added, the repository should be treated as having all rights reserved. Review the licenses/notices included with generated Microchip code before redistributing derivative copies.
+No project-wide license was supplied. Do not assume this repository grants permission to reuse all content. Review the applicable Microchip-generated code terms and add an explicit project license only after ownership and redistribution rights are confirmed.

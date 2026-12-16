@@ -1,0 +1,31 @@
+# MPLAB X / NetBeans local and generated files
+**/build/
+**/dist/
+**/debug/
+**/disassembly/
+**/.generated_files/
+**/nbproject/private/
+**/nbproject/*.mk
+**/nbproject/*.bash
+**/nbproject/Makefile-genesis.properties
+
+# Compiled output
+*.o
+*.elf
+*.hex
+*.hxl
+*.map
+*.lst
+*.sym
+*.sdb
+*.cmf
+*.mum
+*.rlf
+*.p1
+*.i
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.bak
+.svn/
