@@ -1,9 +1,11 @@
 #include "bq25756e.h"
 
+
 BQ25756E_t bq25756e;
 
 bool AdcIntialise();
 bool AdcChannelControlInitialise();
+
 
 void BQ25756E_init(void){
     bq25756e.battery_current = 0;
@@ -89,6 +91,7 @@ BQ25756E_Status BQ25756E_ReadChargerStatus2() {
     bq25756e.charge_status2.power_good       = (reg_val >> 7) & 0x01;
     bq25756e.charge_status2.ts_status        = (reg_val >> 4) & 0x07;
     bq25756e.charge_status2.max_power_status = reg_val & 0x03;
+
     return BQ25756E_OK;
 }
 
@@ -100,6 +103,7 @@ BQ25756E_Status BQ25756E_ReadChargerStatus3() {
     bq25756e.charge_status3.fsw_sync_status  = (reg_val >> 4) & 0x03;
     bq25756e.charge_status3.cv_timer_status  = (reg_val >> 3) & 0x01;
     bq25756e.charge_status3.reverse_status   = (reg_val >> 2) & 0x01;
+
     return BQ25756E_OK;
 }
 
@@ -115,6 +119,7 @@ BQ25756E_Status BQ25756E_ReadFaultStatus() {
     bq25756e.fault_status.thermal_shutdown    = (reg_val >> 3) & 0x01;
     bq25756e.fault_status.charge_timer_expired= (reg_val >> 2) & 0x01;
     bq25756e.fault_status.drv_sup_fault       = (reg_val >> 1) & 0x01;
+
     return BQ25756E_OK;
 }
 
@@ -126,6 +131,7 @@ bool BQ25756E_Read16(uint8_t reg, uint16_t *value) {
     if (!BQ25756E_ReadRegister(reg + 1, &msb)) {
         return false;
     }
+    // Combine MSB and LSB into a 16-bit value
     *value = ((uint16_t)msb << 8) | lsb;
     return true; 
 }
@@ -133,8 +139,9 @@ bool BQ25756E_Read16(uint8_t reg, uint16_t *value) {
 bool BQ25756E_GetInputVoltage() {
     uint16_t raw = 0;
     if (!BQ25756E_Read16(VAC_REG, &raw)) {
-        return false;
+        return false;  // read failed
     }
+    // Conversion factor (2 mV per bit)
     bq25756e.input_voltage = raw * 2;
     return true;
 }
@@ -144,6 +151,7 @@ bool BQ25756E_GetInputCurrent(){
     if(!BQ25756E_Read16(IAC_REG,&raw)){
         return false;
     }
+    // Conversion factor (0.8 mV per bit)
     bq25756e.input_current=(raw*8)/10;
     return true;
 }
@@ -153,7 +161,9 @@ bool BQ25756E_GetBatteryVoltage(){
     if(!BQ25756E_Read16(VBAT_REG,&raw)){
         return false;
     }
+    // Conversion factor (2 mV per bit)
     bq25756e.battery_voltage= raw*2;
+    
     return true;
 }
 
@@ -162,6 +172,7 @@ bool BQ25756E_GetBatteryCurrent(){
     if(!BQ25756E_Read16(IBAT_REG,&raw)){
         return false;
     }
+    // Conversion factor (2 mV per bit)
     bq25756e.battery_current=raw*2;
     return true;
 }
@@ -179,11 +190,11 @@ bool BQ25756E_SetVFB(uint8_t v_fb){
     if(v_fb>31){
         return false;
     }
-    uint8_t reg_value[2];
+    uint8_t reg_value[2]; // [0] is register address, [1] MSB, [2] LSB
     uint8_t read_buf =0;
     reg_value[0] = CHARGE_VOLTAGE_LIMIT; 
     BQ25756E_ReadRegister(CHARGE_VOLTAGE_LIMIT,&read_buf);
-    reg_value[1] = (read_buf & 0xE0) | (v_fb & 0x1F);
+    reg_value[1] = (read_buf & 0xE0) | (v_fb & 0x1F); //
     if(!BQ25756E_WriteRegister(reg_value,2)){
         return false;
     }
@@ -191,14 +202,23 @@ bool BQ25756E_SetVFB(uint8_t v_fb){
 }
 
 bool BQ25756_SetICHG(uint16_t current_mA){
+    // Calculate bits for ICHG_REG
     uint16_t ichg_bits = current_mA / 50;
-    if (ichg_bits < 8) ichg_bits = 8;
-    if (ichg_bits > 0x190) ichg_bits = 0x190;
+
+    // Clamp to allowed range (400 mA to 20000 mA)
+    if (ichg_bits < 8) ichg_bits = 8;       // 400mA / 50 = 8
+    if (ichg_bits > 0x190) ichg_bits = 0x190;  // max 20,000mA / 50 = 0x190 (400 decimal)
+
+    // Shift bits into bits 10:2
     uint16_t reg_value = ichg_bits << 2;
+
+    // Prepare buffer: [register addr][LSB][MSB]
     uint8_t buffer[3];
-    buffer[0] = 0x02;
-    buffer[1] = reg_value & 0xFF;
-    buffer[2] = (reg_value >> 8) & 0xFF;
+    buffer[0] = 0x02;                    // ICHG_REG address
+    buffer[1] = reg_value & 0xFF;       // LSB
+    buffer[2] = (reg_value >> 8) & 0xFF; // MSB
+
+    // Call your write function
     if(!BQ25756E_WriteRegister(buffer, sizeof(buffer))){
         return false;
     }
@@ -223,20 +243,21 @@ bool BQ25756_ReadICHG(){
 bool BQ25756E_ChargerEnable(bool en_chrg){
     uint8_t charger_control[2]={0};
     charger_control[0]=CHARGE_CONTROL_REG;
-    charger_control[1] |= (1 << 7);
-    charger_control[1] |= (1 << 6);
-    charger_control[1] |= (0 << 5);
-    charger_control[1] |= (0 << 3);
-    charger_control[1] |= (0 << 2);
-    charger_control[1] |= (0 << 1);
-    charger_control[1] |= (1 << 4);
+    charger_control[1] |= (1 << 7);     // Battery auto-recharge threshold
+    charger_control[1] |= (1 << 6);     // Battery auto-recharge threshold
+    charger_control[1] |= (0 << 5);     // Watchdog timer reset control
+    charger_control[1] |= (0 << 3);     // Controls the EN_CHG bit when WATCHDOG expires
+    charger_control[1] |= (0 << 2);     // HIZ mode enable
+    charger_control[1] |= (0 << 1);     //Battery Load (IBAT_LOAD) Enable
+    charger_control[1] |= (1 << 4);     //  /CE pin(hardware pin) function disable
     if(en_chrg){
-        charger_control[1] |= 1;
-        bq25756e.charger_enable=true;
+    charger_control[1] |= 1;            // Charge enable control
+    bq25756e.charger_enable=true;
     }
     else{
-        charger_control[1] |= 0;
-        bq25756e.charger_enable=false;
+//    charger_control[1] |= (0 << 4);     //  /CE pin(hardware pin) function disable
+    charger_control[1] |= 0;            // Charge enable control
+    bq25756e.charger_enable=false;
     }
     if(!BQ25756E_WriteRegister(charger_control, 2)){
         return false;

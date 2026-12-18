@@ -1,12 +1,11 @@
-# MPLAB X / NetBeans local and generated files
+# MPLAB X / Microchip generated output
 **/build/
 **/dist/
 **/debug/
 **/disassembly/
 **/.generated_files/
 **/nbproject/private/
-**/nbproject/*.mk
-**/nbproject/*.bash
+**/nbproject/Makefile-*.mk
 **/nbproject/Makefile-genesis.properties
 
 # Compiled output
@@ -24,7 +23,7 @@
 *.p1
 *.i
 
-# Editor and OS files
+# Editor / OS files
 .DS_Store
 Thumbs.db
 *.bak

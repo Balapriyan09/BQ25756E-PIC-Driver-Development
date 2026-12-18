@@ -1,23 +1,32 @@
-# I2C_Test firmware workspace
+# I2C_Test — primary BQ25756E PIC workspace
 
-This folder contains the primary PIC16LF18855 / BQ25756E test application and driver source.
+This folder is the primary firmware workspace from the supplied archive.
 
-## Important files
+## Selected application build inputs
 
-- main.c — UART console, register configuration, voltage/current reads, charge-voltage setting, and status/fault reporting test flow.
-- bq25756e.c / bq25756e.h — BQ25756E register-level driver and state structures.
-- mcc_generated_files/system/ — clock, pin, interrupt, and system initialization.
-- mcc_generated_files/i2c_host/ — MSSP2 I2C host driver.
-- mcc_generated_files/uart/ — EUSART driver and UART interface.
+The saved MPLAB project configuration (`nbproject/configurations.xml`) selects:
 
-## Configuration notes
+- `newmain1.c` — application `main()` and the current measurement / charge enable-disable test loop.
+- `bq25756e.c` and `bq25756e.h` — BQ25756E register driver and state definitions.
+- `mcc_generated_files/` — PIC system, clock, pin, interrupt, I2C2/MSSP2 and EUSART support.
 
-The source targets PIC16LF18855 and configures the internal oscillator for 32 MHz. The I2C2 and EUSART peripherals are initialized through the MCC-generated system layer. The source uses BQ25756E address value 0x6A.
+`main.c` and `driver/bq25756_driver.c` are retained alternate iterations and are not included in the selected source list in the archived MPLAB configuration. `newmain.c` is an empty starter stub retained from the archive.
 
-The original upload contained an MCC .mc3 configuration and MPLAB X nbproject metadata. Those project metadata files are not part of this GitHub snapshot, so create or regenerate the MPLAB X / MCC project using the device and peripheral settings in the generated source if you need a local IDE project. Use a compatible XC8 compiler and PIC16LF18855 device pack.
+## Key configuration from source
 
-## Safety / validation
+- Device: PIC16LF18855.
+- Internal oscillator: 32 MHz HFINTOSC.
+- MSSP2 mapping: RB1=SCL2, RB2=SDA2.
+- EUSART mapping: RC6=TX, RC7=RX.
+- MCC Melody I2C host configuration requests 400 kHz.
+- Firmware address value: `0x6A`.
 
-This is development code. Check all register addresses, bit positions, voltage/current conversion factors, ADC configuration, I2C error handling, and charger-enable logic against the current BQ25756E datasheet. Verify safe fault response, current/voltage limits, thermal behavior, watchdog behavior, and power-stage protections on a controlled test setup before connecting a battery.
+Confirm the bus speed, I2C address format expected by the generated MCC driver, and the target board's address pins against the hardware design before use.
 
-The files were uploaded as a source snapshot; no target build or hardware test is claimed.
+## Build
+
+Open this directory as the MPLAB X project, or use the saved `I2C_Master.mc3` configuration with MCC Melody. The saved `nbproject/configurations.xml` identifies XC8 and the PIC16LF18855 target. Build with a compatible XC8 compiler and device pack. Generated local make fragments and private IDE settings are intentionally excluded from version control.
+
+## Important limitations
+
+The current driver contains blocking I2C wait loops without an explicit software timeout. Review the error paths, register bit fields, measurement scaling and charge-enable control against the current BQ25756E datasheet. This source snapshot is not safety-certified and was not rebuilt or hardware-tested during repository preparation.
